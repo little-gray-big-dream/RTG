@@ -1,4 +1,4 @@
-package example.arcade;
+package studio;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +17,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = StarterConsumerTest.BusinessApp.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SocketTest {
     static final ObjectMapper JSON = new ObjectMapper();
     static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -56,54 +56,51 @@ class SocketTest {
 
         JsonNode event(String type) throws Exception { return until(m -> m.path("type").asText().equals(type)); }
         JsonNode phase(String phase) throws Exception { return until(m -> m.path("phase").asText().equals(phase)); }
-        void move(int seq, int cell) throws Exception {
-            send(Map.of("op", "input", "seq", seq, "action", Map.of("cell", cell)));
+        void input(int seq) throws Exception {
+            send(Map.of("op", "input", "seq", seq, "action", Map.of()));
             until(m -> m.path("lastSeq").asInt() == seq);
         }
         public void close() { if (!ws.isOutputClosed()) ws.sendClose(1000, "bye").join(); }
     }
 
     @Test
-    void twoClientsFinishBoardGameAcrossReconnect() throws Exception {
+    void twoClientsReceiveCompletionAfterSeatResumes() throws Exception {
         try (var a = new Client(); var b = new Client()) {
-            a.send(Map.of("op", "create", "game", "tic-tac-toe"));
+            a.send(Map.of("op", "create", "game", "input"));
             var ticket = a.event("joined");
             b.send(Map.of("op", "join", "room", ticket.get("room").asText()));
             b.event("joined");
             a.send(Map.of("op", "ready"));
             b.send(Map.of("op", "ready"));
             assertEquals("TURN_BASED", b.phase("PLAYING").path("mode").asText());
-            a.move(1, 0);
+            a.input(1);
             a.close();
             b.until(m -> m.path("paused").asBoolean());
             try (var back = new Client()) {
                 back.send(Map.of("op", "resume", "room", ticket.get("room").asText(),
                         "token", ticket.get("token").asText()));
                 assertEquals(1, back.phase("PLAYING").path("lastSeq").asInt());
-                b.move(1, 3);
-                back.move(2, 1);
-                b.move(2, 4);
-                back.move(3, 2);
+                back.input(2);
                 var finalState = b.phase("FINISHED");
                 assertEquals("COMPLETED", finalState.path("end").asText());
-                assertEquals(0, finalState.at("/game/winner").asInt());
+                assertEquals(2, finalState.get("game").intValue());
             }
         }
     }
 
     @Test
-    void serverClockFinishesRaceForMatchedClients() throws Exception {
+    void scheduledCompletionIsBroadcastToMatchedClients() throws Exception {
         try (var a = new Client(); var b = new Client()) {
-            a.send(Map.of("op", "match", "game", "sprint"));
+            a.send(Map.of("op", "match", "game", "clock"));
             var ticket = a.event("joined");
-            b.send(Map.of("op", "match", "game", "sprint"));
+            b.send(Map.of("op", "match", "game", "clock"));
             assertEquals(ticket.get("room"), b.event("joined").get("room"));
             a.send(Map.of("op", "ready"));
             b.send(Map.of("op", "ready"));
             assertEquals("REALTIME", a.phase("PLAYING").path("mode").asText());
-            a.send(Map.of("op", "input", "seq", 1, "action", Map.of("boost", true)));
+            a.send(Map.of("op", "input", "seq", 1, "action", Map.of()));
             var result = a.phase("FINISHED");
-            assertEquals(0, result.at("/game/winner").asInt());
+            assertEquals("COMPLETED", result.path("end").asText());
             assertEquals(result.get("game"), b.phase("FINISHED").get("game"));
         }
     }
@@ -113,7 +110,7 @@ class SocketTest {
         try (var host = new Client(); var guest = new Client(); var extra = new Client()) {
             guest.send(Map.of("op", "join", "room", "000000"));
             assertEquals("ROOM_NOT_FOUND", guest.event("error").path("code").asText());
-            host.send(Map.of("op", "create", "game", "sprint"));
+            host.send(Map.of("op", "create", "game", "clock"));
             String code = host.event("joined").path("room").asText();
             var initial = host.phase("WAITING");
             assertEquals("REALTIME", initial.path("mode").asText());
@@ -132,7 +129,7 @@ class SocketTest {
         try (var first = new Client(); var back = new Client(); var third = new Client()) {
             first.send(Map.of("op", "guest", "nickname", "阿棋"));
             var account = first.event("login");
-            first.send(Map.of("op", "create", "game", "tic-tac-toe"));
+            first.send(Map.of("op", "create", "game", "input"));
             var room = first.event("joined").get("room").asText();
             back.send(Map.of("op", "relogin", "onlineToken", account.get("onlineToken").asText()));
             var replacement = back.event("login");
@@ -156,9 +153,9 @@ class SocketTest {
             assertEquals("BAD_MESSAGE", client.event("error").get("code").asText());
             client.send(Map.of("op", "ready"));
             assertEquals("NOT_IN_ROOM", client.event("error").get("code").asText());
-            client.send(Map.of("op", "create", "game", "sprint"));
+            client.send(Map.of("op", "create", "game", "clock"));
             client.event("joined");
-            client.send(Map.of("op", "create", "game", "tic-tac-toe"));
+            client.send(Map.of("op", "create", "game", "input"));
             assertEquals("ALREADY_IN_ROOM", client.event("error").get("code").asText());
             client.send(Map.of("op", "leave"));
             client.event("left");

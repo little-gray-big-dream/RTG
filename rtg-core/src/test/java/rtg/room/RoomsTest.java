@@ -2,6 +2,7 @@ package rtg.room;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -12,18 +13,23 @@ import rtg.game.Game;
 import rtg.game.GameType;
 import rtg.game.RuleViolation;
 import rtg.protocol.RoomEvent;
-import example.arcade.games.Sprint;
-import example.arcade.games.TicTacToe;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RoomsTest {
     static final ObjectMapper JSON = new ObjectMapper();
     final AtomicLong clock = new AtomicLong(100);
-    final Rooms rooms = new Rooms(List.of(new GameType("chess", 2, TicTacToe::new),
-            new GameType("sprint", 2, Sprint::new)), clock::get);
+    final Rooms rooms = new Rooms(List.of(new GameType("input", 2, InputProbe::new),
+            new GameType("clock", 2, MatchmakingTest.Table::new)), clock::get);
     final Inbox a = new Inbox();
     final Inbox b = new Inbox();
+
+    static class InputProbe implements Game {
+        int inputs;
+        public void input(int seat, ObjectNode action) { inputs++; }
+        public Object view(int seat) { return inputs; }
+        public boolean finished() { return false; }
+    }
 
     static class Inbox implements Peer {
         final List<JsonNode> messages = new ArrayList<>();
@@ -34,11 +40,11 @@ class RoomsTest {
 
     @Test
     void reconnectResumesSameSeatAndRetriesAreIdempotent() {
-        var room = rooms.create("chess", a);
+        var room = rooms.create("input", a);
         rooms.join(room.code(), b);
         room.ready(a);
         room.ready(b);
-        var move = JSON.createObjectNode().put("cell", 0);
+        var move = JSON.createObjectNode();
         room.input(a, 1, move);
         room.input(a, 1, move);
         assertEquals(1, a.last().path("lastSeq").asInt());
@@ -49,23 +55,24 @@ class RoomsTest {
         assertThrows(RuleViolation.class, () -> rooms.resume(room.code(), "wrong", replacement));
         rooms.resume(room.code(), a.token(), replacement);
         assertEquals(0, replacement.last().path("you").asInt());
-        assertEquals(1, replacement.last().at("/game/board/0").asInt());
+        assertEquals(1, replacement.last().get("game").intValue());
         assertEquals(1, replacement.last().path("lastSeq").asInt());
         assertThrows(RuleViolation.class, () -> room.ready(a));
         assertFalse(b.messages.toString().contains(a.token()));
     }
 
     @Test
-    void timeoutStopsRaceAndEmptyRoomIsReclaimed() {
-        var room = rooms.match("sprint", a);
-        assertSame(room, rooms.match("sprint", b));
+    void timeoutStopsTicksAndEmptyRoomIsReclaimed() {
+        var room = rooms.match("clock", a);
+        assertSame(room, rooms.match("clock", b));
         room.ready(a);
         room.ready(b);
         rooms.step();
-        assertEquals(1, a.last().at("/game/distance/0").asInt());
+        assertEquals(1, room.ticks());
         room.disconnect(b);
+        clock.addAndGet(100);
         rooms.step();
-        assertEquals(1, a.last().at("/game/distance/0").asInt());
+        assertEquals(1, room.ticks());
         clock.addAndGet(60_000);
         assertThrows(RuleViolation.class, () -> rooms.resume(room.code(), b.token(), new Inbox()));
         rooms.step();
@@ -78,10 +85,10 @@ class RoomsTest {
 
     @Test
     void parallelQuickMatchFillsRoomsWithoutMixingPrivateRooms() throws Exception {
-        var privateRoom = rooms.create("chess", a);
+        var privateRoom = rooms.create("input", a);
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var futures = IntStream.range(0, 24).mapToObj(i ->
-                    pool.submit(() -> rooms.match("chess", new Inbox()).code())).toList();
+                    pool.submit(() -> rooms.match("input", new Inbox()).code())).toList();
             var codes = new ArrayList<String>();
             for (var future : futures) codes.add(future.get());
             assertFalse(codes.contains(privateRoom.code()));

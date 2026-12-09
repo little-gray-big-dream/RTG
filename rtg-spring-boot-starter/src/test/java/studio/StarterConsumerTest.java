@@ -20,20 +20,27 @@ class StarterConsumerTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     static class BusinessApp {
-        @Bean GameType buzzer() { return new GameType("buzzer", 2, Buzzer::new); }
+        @Bean GameType inputProbe() { return new GameType("input", 2, InputProbe::new); }
+        @Bean GameType clockProbe() { return new GameType("clock", 2, ClockProbe::new); }
     }
 
-    static class Buzzer implements Game {
-        int winner = -1;
-        public void input(int seat, ObjectNode action) { winner = seat; }
-        public Object view(int seat) { return winner; }
-        public boolean finished() { return winner >= 0; }
+    static class InputProbe implements Game {
+        int inputs;
+        public void input(int seat, ObjectNode action) { inputs++; }
+        public Object view(int seat) { return inputs; }
+        public boolean finished() { return inputs == 2; }
+    }
+
+    static class ClockProbe extends InputProbe implements Game.Realtime {
+        boolean tickedAfterInput;
+        public void tick() { tickedAfterInput = inputs > 0; }
+        public boolean finished() { return tickedAfterInput; }
     }
 
     @Test
     void independentAppGetsOwnGameWithoutDemoContent(@Autowired Rooms rooms) {
-        assertNotNull(rooms.create("buzzer", event -> {}));
-        var error = assertThrows(RuleViolation.class, () -> rooms.create("sprint", event -> {}));
+        assertNotNull(rooms.create("input", event -> {}));
+        var error = assertThrows(RuleViolation.class, () -> rooms.create("unregistered", event -> {}));
         assertEquals("UNKNOWN_GAME", error.getMessage());
         assertNull(getClass().getClassLoader().getResource("static/index.html"));
     }
