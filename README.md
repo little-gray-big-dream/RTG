@@ -11,6 +11,16 @@ RTG 是供 Java 多人游戏引用的 Maven 框架。业务工程注册玩法 ID
 
 业务应用依赖 Starter，Starter 同时引用 Core 和 Platform，Core 引用 Protocol。四个框架模块均生成普通 JAR。游戏项目提供自己的启动类、玩法和客户端。
 
+## 技术栈与版本
+
+| 用途 | 组件和版本 |
+| --- | --- |
+| 框架与构建 | RTG `0.3.0`，Java `21`。本地验证使用 JDK `21.0.8`、Maven `3.9.11` |
+| HTTP、WebSocket 与 TCP | Spring Boot `3.5.16`、Spring WebSocket `6.2.19`、Netty `4.1.135.Final` |
+| 消息序列化 | Jackson Databind `2.21.4` |
+| 可选持久化 | HikariCP `6.3.3`、MySQL Connector/J `9.7.0`、Jedis `6.0.0`。已联调 MySQL Server `8.0.44` 和 Redis `5.0.14.1` |
+| 可选配置中心和服务发现 | Nacos 联调使用 Spring Cloud Alibaba `2025.0.0.0`、Nacos Server `2.5.2` |
+
 ## 从自己的游戏工程接入
 
 使用 Java 21 和 Maven 3.9。先在 RTG 仓库根目录执行以下命令，把框架安装到本地 Maven 仓库。用 `mvn -v` 检查 Maven 使用的 JDK，Windows PowerShell 可以通过 `$env:JAVA_HOME` 切换。
@@ -44,4 +54,4 @@ mvn clean install
 
 ## 部署
 
-技术栈为 Java 21、Maven、Spring Boot 3.5.16、Jackson 和 Netty。部署可接 Redis、MySQL、Nacos 和渠道 HTTP 服务。房间、邀请码、在线账号和重连令牌保存在所属 JVM 内，进程重启后失效。持久化用于配置、业务数据和日志。[大厅及部署配置](docs/platform.md) · [余额、冻结与渠道结算](docs/channel-platform.md)
+部署可接 Redis、MySQL、Nacos 和渠道 HTTP 服务。房间、邀请码、在线账号和重连令牌保存在所属 JVM 内，进程重启后失效。持久化用于配置、业务数据和日志。[大厅及部署配置](docs/platform.md) · [余额、冻结与渠道结算](docs/channel-platform.md)
