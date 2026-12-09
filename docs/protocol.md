@@ -2,6 +2,8 @@
 
 连接 `/ws/v1`，每个文本帧发送一个 UTF-8 JSON 对象。服务端接受最大 8 KiB 的文本消息。一个连接在同一时间持有一个座位，座位从 0 开始。玩法 ID 为 `tic-tac-toe` 或 `sprint`，自定义玩法使用注册时的 ID。
 
+公共协议由 Maven 模块 `rtg-protocol` 提供。Java 客户端可以直接序列化 `new RoomCommand.Join("123456")`，并用 Jackson 的 `readValue(json, RoomEvent.class)` 解析响应。业务游戏只定义自己的 `input.action` 和 `state.game` 内容。请求、响应和公共错误码分别见 [RoomCommand](../rtg-protocol/src/main/java/rtg/protocol/RoomCommand.java)、[RoomEvent](../rtg-protocol/src/main/java/rtg/protocol/RoomEvent.java) 和 [RoomError](../rtg-protocol/src/main/java/rtg/protocol/RoomError.java)。
+
 | 客户端消息 | 行为 |
 | --- | --- |
 | `{"op":"create","game":"tic-tac-toe"}` | 创建邀请房并入座 |
@@ -24,6 +26,7 @@
   "type": "state",
   "room": "123456",
   "gameId": "tic-tac-toe",
+  "mode": "TURN_BASED",
   "phase": "PLAYING",
   "paused": false,
   "end": null,
@@ -35,6 +38,7 @@
 ```
 
 - `phase` 依次为 `WAITING`、`PLAYING`、`FINISHED`。`seats` 的数组下标代表座位，空位为 `null`。等待开局时 `game` 为 `null`。
+- `gameId` 标识具体玩法，例如 `sprint`。`mode` 描述推进方式，`TURN_BASED` 按输入推进，`REALTIME` 还会按固定时间步推进。从等待阶段起即可读取这两个字段。
 - `end` 在正常结算时为 `COMPLETED`。内置玩法的 `winner` 此时为胜者座位或 `-1`（平局）。主动离开和断线超时分别产生 `LEFT` 和 `TIMEOUT`。
 - 棋盘值 `0`、`1`、`2` 分别代表空位、第一位玩家、第二位玩家。竞速的 `distance`、`energy`、`boost` 数组按座位排列。两位玩家在同一步到达终点时按实际距离决胜，相同则平局。
 - `seq` 是每个座位独立的正整数。首次输入用 `1`，随后使用 `lastSeq + 1`。同一座位按序发送，每次在快照确认前只保留一个在途输入。已接受的序号重复到达时，服务器回传当前快照。跳号或非正数返回 `INVALID_SEQ`。遭拒的输入不消耗序号。

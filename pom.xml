@@ -9,31 +9,16 @@
         <relativePath/>
     </parent>
     <groupId>io.github.littlegraybigdream</groupId>
-    <artifactId>rtg</artifactId>
-    <version>0.1.0</version>
+    <artifactId>rtg-parent</artifactId>
+    <version>0.2.0</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>rtg-protocol</module>
+        <module>rtg-core</module>
+        <module>rtg-spring-boot-starter</module>
+        <module>examples/arcade</module>
+    </modules>
     <properties>
         <java.version>21</java.version>
     </properties>
-    <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-websocket</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <classifier>server</classifier>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>
