@@ -10,11 +10,12 @@
     </parent>
     <groupId>io.github.littlegraybigdream</groupId>
     <artifactId>rtg-parent</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <packaging>pom</packaging>
     <modules>
         <module>rtg-protocol</module>
         <module>rtg-core</module>
+        <module>rtg-platform</module>
         <module>rtg-spring-boot-starter</module>
         <module>examples/arcade</module>
     </modules>

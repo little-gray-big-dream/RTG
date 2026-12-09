@@ -4,7 +4,7 @@
     <parent>
         <groupId>io.github.littlegraybigdream</groupId>
         <artifactId>rtg-parent</artifactId>
-        <version>0.2.0</version>
+        <version>0.3.0</version>
     </parent>
     <artifactId>rtg-core</artifactId>
     <dependencies>
@@ -12,6 +12,11 @@
             <groupId>io.github.littlegraybigdream</groupId>
             <artifactId>rtg-protocol</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

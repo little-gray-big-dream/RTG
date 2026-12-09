@@ -6,4 +6,9 @@ import rtg.protocol.RoomEvent;
 @FunctionalInterface
 public interface Peer {
     void send(RoomEvent message);
+
+    default boolean connected() { return true; }
+
+    /** A verified application identity, or null for a guest. Stable while seated or queued. */
+    default String playerId() { return null; }
 }

@@ -156,4 +156,5 @@ function render() {
 }
 
 connect();
+setInterval(() => send({ op: 'heartbeat' }), 20000);
 render();

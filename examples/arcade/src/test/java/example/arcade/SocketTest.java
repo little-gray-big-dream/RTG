@@ -128,6 +128,28 @@ class SocketTest {
     }
 
     @Test
+    void guestAccountReclaimsItsSeatAndRotatesItsCredential() throws Exception {
+        try (var first = new Client(); var back = new Client(); var third = new Client()) {
+            first.send(Map.of("op", "guest", "nickname", "阿棋"));
+            var account = first.event("login");
+            first.send(Map.of("op", "create", "game", "tic-tac-toe"));
+            var room = first.event("joined").get("room").asText();
+            back.send(Map.of("op", "relogin", "onlineToken", account.get("onlineToken").asText()));
+            var replacement = back.event("login");
+            assertEquals(account.get("playerId"), replacement.get("playerId"));
+            assertNotEquals(account.get("onlineToken"), replacement.get("onlineToken"));
+            assertEquals(room, back.event("joined").get("room").asText());
+            assertEquals("REPLACED", first.event("logout").get("reason").asText());
+            third.send(Map.of("op", "relogin", "onlineToken", account.get("onlineToken").asText()));
+            assertEquals("INVALID_LOGIN", third.event("error").get("code").asText());
+            back.send(Map.of("op", "locateRoom"));
+            assertEquals(room, back.event("location").get("room").asText());
+            back.send(Map.of("op", "userInfo"));
+            assertEquals("阿棋", back.event("profile").get("nickname").asText());
+        }
+    }
+
+    @Test
     void malformedInputReturnsErrorAndConnectionRemainsUsable() throws Exception {
         try (var client = new Client()) {
             client.ws.sendText("{", true).join();

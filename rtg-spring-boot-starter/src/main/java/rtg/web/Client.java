@@ -3,40 +3,52 @@ package rtg.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
-import rtg.room.Peer;
 import rtg.protocol.RoomEvent;
-import rtg.room.Room;
+import rtg.transport.GameEndpoint;
 
-final class Client implements Peer {
+final class Client {
     private final WebSocketSession socket;
     private final ObjectMapper json;
-    private final ArrayBlockingQueue<RoomEvent> outbox = new ArrayBlockingQueue<>(64);
-    private final AtomicBoolean closed = new AtomicBoolean();
+    private final ArrayBlockingQueue<Object> outbox = new ArrayBlockingQueue<>(64);
     private final Thread writer;
-    Room room;
+    final GameEndpoint.Connection session;
+    private volatile boolean closing;
 
-    Client(WebSocketSession socket, ObjectMapper json) {
+    Client(WebSocketSession socket, ObjectMapper json, GameEndpoint endpoint) {
         this.socket = socket;
         this.json = json;
+        var remote = socket.getRemoteAddress();
+        this.session = endpoint.connect(this::send, this::close, remote == null ? "" : remote.getAddress().getHostAddress());
         this.writer = Thread.ofVirtual().start(this::write);
     }
 
-    @Override
-    public void send(RoomEvent message) {
-        if (!closed.get() && !outbox.offer(message) && closed.compareAndSet(false, true)) {
+    private synchronized void send(RoomEvent message) {
+        if (!closing && !outbox.offer(message)) {
+            closing = true;
+            Thread.startVirtualThread(() -> closeSocket(CloseStatus.SESSION_NOT_RELIABLE));
+        }
+    }
+
+    private synchronized void close() {
+        if (closing) return;
+        closing = true;
+        if (!outbox.offer(CloseStatus.NORMAL)) {
             Thread.startVirtualThread(() -> closeSocket(CloseStatus.SESSION_NOT_RELIABLE));
         }
     }
 
     private void write() {
         try {
-            while (!closed.get()) {
-                var message = outbox.take();
-                socket.sendMessage(new TextMessage(json.writeValueAsString(message)));
+            while (true) {
+                var item = outbox.take();
+                if (item instanceof CloseStatus status) {
+                    closeSocket(status);
+                    return;
+                }
+                socket.sendMessage(new TextMessage(json.writeValueAsString(item)));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -46,19 +58,12 @@ final class Client implements Peer {
     }
 
     private void closeSocket(CloseStatus status) {
-        try {
-            socket.close(status);
-        } catch (IOException ignored) {
-            // A remote disconnect can close the transport first.
-        }
+        try { socket.close(status); } catch (IOException ignored) { /* peer disconnected */ }
     }
 
-    synchronized void disconnected() {
-        closed.set(true);
+    void disconnected() {
+        closing = true;
         writer.interrupt();
-        if (room != null) room.disconnect(this);
-        room = null;
+        session.disconnect();
     }
-
-    boolean closed() { return closed.get(); }
 }

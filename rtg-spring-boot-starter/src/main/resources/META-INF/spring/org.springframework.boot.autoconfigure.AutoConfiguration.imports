@@ -1,1 +1,2 @@
 rtg.web.RtgAutoConfiguration
+rtg.transport.GameTransportAutoConfiguration

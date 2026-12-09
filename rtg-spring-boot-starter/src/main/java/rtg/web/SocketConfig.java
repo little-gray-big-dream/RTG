@@ -1,19 +1,28 @@
 package rtg.web;
 
-import org.springframework.scheduling.annotation.Scheduled;
+import java.time.Duration;
+import java.util.List;
+import org.springframework.scheduling.annotation.SchedulingConfigurer;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import rtg.room.Rooms;
+import rtg.game.GameType;
 
 @EnableWebSocket
-public class SocketConfig implements WebSocketConfigurer {
+public class SocketConfig implements WebSocketConfigurer, SchedulingConfigurer {
     private final GameSocket socket;
     private final Rooms rooms;
 
-    public SocketConfig(GameSocket socket, Rooms rooms) {
+    private final Duration stepInterval;
+
+    public SocketConfig(GameSocket socket, Rooms rooms, List<GameType> games) {
         this.socket = socket;
         this.rooms = rooms;
+        long interval = 100;
+        for (var type : games) interval = gcd(interval, type.tickMillis());
+        this.stepInterval = Duration.ofMillis(interval);
     }
 
     @Override
@@ -21,6 +30,16 @@ public class SocketConfig implements WebSocketConfigurer {
         registry.addHandler(socket, "/ws/v1");
     }
 
-    @Scheduled(fixedRate = 100)
-    public void tick() { rooms.step(); }
+    @Override public void configureTasks(ScheduledTaskRegistrar registrar) {
+        registrar.addFixedRateTask(rooms::step, stepInterval);
+    }
+
+    private static long gcd(long a, long b) {
+        while (b != 0) {
+            long remainder = a % b;
+            a = b;
+            b = remainder;
+        }
+        return a;
+    }
 }
