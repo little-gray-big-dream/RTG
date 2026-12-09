@@ -1,2 +1,2 @@
-rtg.web.RtgAutoConfiguration
-rtg.transport.GameTransportAutoConfiguration
+com.maple.rtg.web.RtgAutoConfiguration
+com.maple.rtg.transport.GameTransportAutoConfiguration

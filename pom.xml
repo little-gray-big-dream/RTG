@@ -8,7 +8,7 @@
         <version>3.5.16</version>
         <relativePath/>
     </parent>
-    <groupId>io.github.littlegraybigdream</groupId>
+    <groupId>com.maple</groupId>
     <artifactId>rtg-parent</artifactId>
     <version>0.3.0</version>
     <packaging>pom</packaging>

@@ -7,10 +7,10 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
-import rtg.game.Game;
-import rtg.game.GameType;
-import rtg.game.RuleViolation;
-import rtg.room.Rooms;
+import com.maple.rtg.game.Game;
+import com.maple.rtg.game.GameType;
+import com.maple.rtg.game.RuleViolation;
+import com.maple.rtg.room.Rooms;
 
 import static org.junit.jupiter.api.Assertions.*;
 

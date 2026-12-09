@@ -22,7 +22,7 @@ WebSocket 连接 `/ws/v1`，每条文本消息发送一个 UTF-8 JSON 对象。T
 
 ## 房间消息
 
-公共协议由 Maven 模块 `rtg-protocol` 提供。Java 客户端可以直接序列化 `new RoomCommand.Join("123456")`，并用 Jackson 的 `readValue(json, RoomEvent.class)` 解析响应。业务游戏只定义自己的 `input.action` 和 `state.game` 内容。请求、响应和公共错误码分别见 [RoomCommand](../rtg-protocol/src/main/java/rtg/protocol/RoomCommand.java)、[RoomEvent](../rtg-protocol/src/main/java/rtg/protocol/RoomEvent.java) 和 [RoomError](../rtg-protocol/src/main/java/rtg/protocol/RoomError.java)。
+公共协议由 Maven 模块 `rtg-protocol` 提供。Java 客户端可以直接序列化 `new RoomCommand.Join("123456")`，并用 Jackson 的 `readValue(json, RoomEvent.class)` 解析响应。业务游戏只定义自己的 `input.action` 和 `state.game` 内容。请求、响应和公共错误码分别见 [RoomCommand](../rtg-protocol/src/main/java/com/maple/rtg/protocol/RoomCommand.java)、[RoomEvent](../rtg-protocol/src/main/java/com/maple/rtg/protocol/RoomEvent.java) 和 [RoomError](../rtg-protocol/src/main/java/com/maple/rtg/protocol/RoomError.java)。
 
 | 客户端消息 | 行为 |
 | --- | --- |

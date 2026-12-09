@@ -23,13 +23,13 @@ mvn clean install
 
 ```xml
 <dependency>
-    <groupId>io.github.littlegraybigdream</groupId>
+    <groupId>com.maple</groupId>
     <artifactId>rtg-spring-boot-starter</artifactId>
     <version>0.3.0</version>
 </dependency>
 ```
 
-在游戏项目内实现 `Game`，并将 `new GameType("my-game", 2, MyGame::new)` 注册为 Spring Bean。这里的 `my-game`、座位数 `2` 和 `MyGame` 都由接入项目定义。
+在游戏项目内从 `com.maple.rtg.game` 导入 `Game` 和 `GameType`，实现 `Game`，并将 `new GameType("my-game", 2, MyGame::new)` 注册为 Spring Bean。这里的 `my-game`、座位数 `2` 和 `MyGame` 都由接入项目定义。
 
 每个房间由工厂创建一个玩法实例。实现 `Game` 可由玩家输入推进。实现 `Game.Realtime` 并提供 `tick()` 可由服务器时钟推进。普通对局在玩家掉线时暂停，常驻桌台可在空桌时继续推进。同一房间串行处理玩家输入、定时回调和视图生成。`view(seat)` 应返回可独立序列化的状态副本，并只包含该座位有权看到的内容。[人数、游戏家族、回合计时和桌台接入](docs/rooms.md)
 

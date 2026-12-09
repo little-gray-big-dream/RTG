@@ -1,2 +1,2 @@
-rtg.platform.PlatformAutoConfiguration
-rtg.platform.ChannelGamesAutoConfiguration
+com.maple.rtg.platform.PlatformAutoConfiguration
+com.maple.rtg.platform.ChannelGamesAutoConfiguration

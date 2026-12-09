@@ -1,6 +1,6 @@
 # 大厅、平台接口与数据
 
-引入 `rtg-spring-boot-starter` 后，Spring Boot 自动注册 `LobbyService`、大厅 HTTP 路由和表格刷新任务。默认版本和配置存在进程内。配置平台地址后可以注入 `rtg.platform.PlatformClient`，配置持久化存储后，同一环境的游戏进程可以共享大厅数据。
+引入 `rtg-spring-boot-starter` 后，Spring Boot 自动注册 `LobbyService`、大厅 HTTP 路由和表格刷新任务。默认版本和配置存在进程内。配置平台地址后可以注入 `com.maple.rtg.platform.PlatformClient`，配置持久化存储后，同一环境的游戏进程可以共享大厅数据。
 
 ## 大厅 HTTP
 
